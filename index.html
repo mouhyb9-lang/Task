@@ -6,13 +6,12 @@
   <title>نظام إدارة وتحليل نتائج الطلاب</title>
   <style>
     * { box-sizing: border-box; }
-    html { background: #7c3aed; }
     body {
       margin: 0;
       font-family: Tahoma, "Segoe UI", Arial, sans-serif;
       color: #1f2937;
       min-height: 100vh;
-      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 35%, #ec4899 70%, #f59e0b 100%);
+      background: #4f46e5;
     }
     .hero { text-align: center; color: #fff; padding: 36px 16px 18px; }
     .hero .icon { font-size: 3rem; }
@@ -49,6 +48,7 @@
     .b-clear { background: linear-gradient(135deg, #dc2626, #f43f5e); }
     #msg { margin-top: 12px; color: #dc2626; font-weight: bold; min-height: 1.2em; }
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 560px) { .stats { grid-template-columns: 1fr; } }
     .stat { border-radius: 14px; padding: 14px; color: #fff; text-align: center; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
     .stat b { display: block; font-size: 1.7rem; }
     .stat span { font-size: .85rem; opacity: .95; }
