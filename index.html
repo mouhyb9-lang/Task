@@ -2,95 +2,189 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>نظام إدارة نتائج الطلاب</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>نظام إدارة وتحليل نتائج الطلاب</title>
+  <style>
+    body { font-family: Tahoma, Arial, sans-serif; max-width: 640px; margin: 20px auto; padding: 0 12px; background: #f5f6fa; }
+    h1 { font-size: 1.3rem; }
+    form, .box { background: #fff; padding: 14px; border-radius: 8px; margin-bottom: 14px; }
+    label { display: block; margin-top: 8px; font-size: 0.9rem; }
+    input { width: 100%; padding: 8px; box-sizing: border-box; margin-top: 3px; }
+    .row { display: flex; gap: 8px; }
+    button { margin-top: 12px; padding: 10px 14px; border: 0; border-radius: 6px; background: #2d6cdf; color: #fff; cursor: pointer; }
+    button.secondary { background: #2e8b57; }
+    button.danger { background: #c0392b; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { border: 1px solid #ddd; padding: 6px; text-align: center; }
+    #msg { color: #c0392b; margin-top: 8px; }
+  </style>
 </head>
 <body>
-  <h1>افتح الـ Console (F12) لمشاهدة النتائج</h1>
+  <h1>نظام إدارة وتحليل نتائج الطلاب</h1>
+
+  <form id="studentForm">
+    <label>رقم الجلوس (id)
+      <input type="number" id="id" required>
+    </label>
+    <label>اسم الطالب
+      <input type="text" id="name" required>
+    </label>
+    <div class="row">
+      <label>درجة المادة 1 <input type="number" id="g1" min="0" max="100" required></label>
+      <label>درجة المادة 2 <input type="number" id="g2" min="0" max="100" required></label>
+      <label>درجة المادة 3 <input type="number" id="g3" min="0" max="100" required></label>
+    </div>
+    <label>نسبة الحضور (%)
+      <input type="number" id="attendance" min="0" max="100" required>
+    </label>
+    <button type="submit">إضافة الطالب</button>
+    <div id="msg"></div>
+  </form>
+
+  <div class="box">
+    <strong>الطلاب المضافون: <span id="count">0</span></strong>
+    <table>
+      <thead><tr><th>رقم الجلوس</th><th>الاسم</th><th>الدرجات</th><th>الحضور</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <button class="secondary" id="reportBtn">عرض التقرير في الـ Console (F12)</button>
+    <button class="danger" id="clearBtn">مسح كل الطلاب</button>
+  </div>
+
   <script>
-// ===== 1. كلاس الطالب =====
-class Student {
-  constructor(id, name, grades, attendance) {
-    this.id = id;
-    this.name = name;
-    this.grades = grades;
-    this.attendance = attendance;
-  }
+    // ===== 1. كلاس الطالب =====
+    class Student {
+      constructor(id, name, grades, attendance) {
+        this.id = id;
+        this.name = name;
+        this.grades = grades;
+        this.attendance = attendance;
+      }
 
-  // حساب المتوسط باستخدام reduce
-  calculateAverage() {
-    const total = this.grades.reduce((sum, grade) => sum + grade, 0);
-    return total / this.grades.length;
-  }
+      // حساب المتوسط باستخدام reduce
+      calculateAverage() {
+        const total = this.grades.reduce((sum, grade) => sum + grade, 0);
+        return total / this.grades.length;
+      }
 
-  // التقدير بالحروف
-  getGrade(average) {
-    if (average >= 90) return "A";
-    else if (average >= 80) return "B";
-    else if (average >= 70) return "C";
-    else if (average >= 60) return "D";
-    else if (average >= 50) return "E";
-    else return "F";
-  }
+      // التقدير بالحروف
+      getGrade(average) {
+        if (average >= 90) return "A";
+        else if (average >= 80) return "B";
+        else if (average >= 70) return "C";
+        else if (average >= 60) return "D";
+        else if (average >= 50) return "E";
+        else return "F";
+      }
 
-  // النتيجة النهائية
-  getFinalResult() {
-    const average = this.calculateAverage();
-    if (average >= 50 && this.attendance >= 75) {
-      return "ناجح";
+      // النتيجة النهائية
+      getFinalResult() {
+        const average = this.calculateAverage();
+        if (average >= 50 && this.attendance >= 75) {
+          return "ناجح";
+        }
+        return "يحتاج مراجعة";
+      }
     }
-    return "يحتاج مراجعة";
-  }
-}
 
-// ===== 2. مصفوفة الطلاب =====
-const studentsList = [
-  new Student(101, "أحمد علي", [85, 90, 80], 92),
-  new Student(102, "سارة محمد", [60, 55, 65], 80),
-  new Student(103, "عمر خالد", [45, 40, 50], 85),   // متوسط 45 (متعثر)
-  new Student(104, "منى حسن", [48, 42, 46], 78),    // متوسط 45.33 (متعثر)
-];
+    // ===== 2. المصفوفة الرئيسية (تبدأ فاضية، وانت اللي بتضيف) =====
+    const studentsList = [];
 
-// ===== 3. تقرير كل طالب =====
-console.log("===== تقرير الطلاب =====");
-studentsList.forEach((student) => {
-  const avg = student.calculateAverage();
-  console.log(
-    `الاسم: ${student.name} | المتوسط: ${avg.toFixed(2)} | التقدير: ${student.getGrade(avg)} | النتيجة: ${student.getFinalResult()}`
-  );
-});
+    // ===== 3. تقرير الطلاب + لجنة الرأفة =====
+    function printReport() {
+      console.clear();
 
-// ===== 4. لجنة الرأفة =====
-// الاستخراج: المتوسط من 40 إلى أقل من 50 (يشمل 49.5 مثلاً)
-const strugglingStudents = studentsList.filter((student) => {
-  const avg = student.calculateAverage();
-  return avg >= 40 && avg < 50;
-});
+      if (studentsList.length === 0) {
+        console.log("لا يوجد طلاب. أضف طلاب أولاً.");
+        return;
+      }
 
-// المعالجة: إضافة 5 درجات رأفة
-const leniencyResults = strugglingStudents.map((student) => ({
-  id: student.id,
-  name: student.name,
-  oldAverage: student.calculateAverage(),
-  newAverage: student.calculateAverage() + 5,
-}));
+      // تقرير كل طالب
+      console.log("===== تقرير الطلاب =====");
+      studentsList.forEach((student) => {
+        const avg = student.calculateAverage();
+        console.log(
+          `الاسم: ${student.name} | المتوسط: ${avg.toFixed(2)} | التقدير: ${student.getGrade(avg)} | النتيجة: ${student.getFinalResult()}`
+        );
+      });
 
-// التحليل: جمع المتوسطات الجديدة
-const totalNewAverages = leniencyResults.reduce(
-  (sum, s) => sum + s.newAverage,
-  0
-);
+      // الاستخراج: المتوسط من 40 إلى أقل من 50
+      const strugglingStudents = studentsList.filter((student) => {
+        const avg = student.calculateAverage();
+        return avg >= 40 && avg < 50;
+      });
 
-// متوسط الرأفة مع درع الحماية من القسمة على صفر
-const leniencyAverage =
-  leniencyResults.length > 0 ? totalNewAverages / leniencyResults.length : 0;
+      // المعالجة: إضافة 5 درجات رأفة
+      const leniencyResults = strugglingStudents.map((student) => ({
+        id: student.id,
+        name: student.name,
+        oldAverage: student.calculateAverage(),
+        newAverage: student.calculateAverage() + 5,
+      }));
 
-// ===== 5. المخرجات =====
-console.log("===== الطلاب المتعثرون بعد الرأفة =====");
-console.log(leniencyResults);
+      // التحليل: جمع المتوسطات الجديدة
+      const totalNewAverages = leniencyResults.reduce((sum, s) => sum + s.newAverage, 0);
 
-console.log("===== متوسط الطلاب المتعثرين بعد التعديل =====");
-console.log(leniencyAverage.toFixed(2));
+      // متوسط الرأفة مع درع الحماية من القسمة على صفر
+      const leniencyAverage =
+        leniencyResults.length > 0 ? totalNewAverages / leniencyResults.length : 0;
 
+      console.log("===== الطلاب المتعثرون بعد الرأفة =====");
+      console.log(leniencyResults);
+
+      console.log("===== متوسط الطلاب المتعثرين بعد التعديل =====");
+      console.log(leniencyAverage.toFixed(2));
+    }
+
+    // ===== 4. ربط الصفحة (إدخال البيانات) =====
+    const form = document.getElementById("studentForm");
+    const tbody = document.getElementById("tbody");
+    const countEl = document.getElementById("count");
+    const msg = document.getElementById("msg");
+
+    function renderTable() {
+      tbody.innerHTML = "";
+      studentsList.forEach((s) => {
+        const tr = document.createElement("tr");
+        [s.id, s.name, s.grades.join(" - "), s.attendance + "%"].forEach((val) => {
+          const td = document.createElement("td");
+          td.textContent = val;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      countEl.textContent = studentsList.length;
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      msg.textContent = "";
+
+      const id = Number(document.getElementById("id").value);
+      const name = document.getElementById("name").value.trim();
+      const grades = ["g1", "g2", "g3"].map((k) => Number(document.getElementById(k).value));
+      const attendance = Number(document.getElementById("attendance").value);
+
+      if (!name) { msg.textContent = "اكتب اسم الطالب."; return; }
+      if (studentsList.some((s) => s.id === id)) { msg.textContent = "رقم الجلوس ده موجود قبل كده."; return; }
+      if (grades.some((g) => g < 0 || g > 100) || attendance < 0 || attendance > 100) {
+        msg.textContent = "الدرجات ونسبة الحضور لازم تكون بين 0 و 100.";
+        return;
+      }
+
+      studentsList.push(new Student(id, name, grades, attendance));
+      renderTable();
+      form.reset();
+      document.getElementById("id").focus();
+    });
+
+    document.getElementById("reportBtn").addEventListener("click", printReport);
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      studentsList.length = 0;
+      renderTable();
+      console.clear();
+    });
   </script>
 </body>
 </html>
